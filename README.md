@@ -1,4 +1,6 @@
-# TradingAI portfolio and research tools
+# TradingAI — Trading 212 portfolio monitoring and strategy research
+
+TradingAI runs on Windows. It monitors your Trading 212 portfolio, flags changes in risk, and lets you compare strategies using historical data and simulated portfolios. The optional live order pilot requires separate credentials and explicit approval for each order.
 
 ## Phase 6 research
 
