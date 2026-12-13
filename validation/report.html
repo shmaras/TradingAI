@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>TradingAI · Historical evidence</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f5;color:#183647;font:15px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}main{max-width:1140px;padding:22px;margin:auto}
+header,section{padding:24px;margin-bottom:16px;border-radius:15px;background:white}header{background:#12374b;color:white}
+h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-.7px}h2{font-size:20px}h3{font-size:16px;margin-top:16px}
+header p{color:#bfe3ed}header small{color:#79ead6;font-weight:600;letter-spacing:1.5px}
+.row,.cards{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+.cards{margin-top:16px;align-items:stretch}.cards div{background:#f1f6f7;padding:16px;border-radius:10px;flex:1;min-width:175px}b{font-size:24px;display:block}
+.muted,footer{font-size:13px;color:#506775;margin-top:10px}a{color:#075c78;text-underline-offset:3px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;text-align:right;margin-top:12px}td,th{padding:10px;border-bottom:1px solid #e6edef}
+th{font-size:12px;color:#496375}td:first-child,th:first-child{text-align:left;padding-left:4px;font-weight:600}
+select,button{font:inherit;max-width:100%;color:inherit;background:white;border:1px solid #b8cbd0;border-radius:8px;padding:6px 10px}
+#chart{display:block;width:100%;height:264px;margin-top:12px}#legend{color:#096d63}#legend span{color:#6053a4}
+.focus{background:#e1f5f1}details{margin-top:14px}summary{cursor:pointer;font-weight:600}li{margin:7px 0}p+p{margin-top:8px}
+@media(max-width:660px){main{padding:10px}header,section{padding:14px}h1{font-size:24px}#chart{height:190px}.cards div{min-width:140px;font-size:13px;padding:10px}b{font-size:21px}}
+</style></head><body><main>
+<header><small>TRADINGAI &nbsp; / &nbsp; RETROSPECTIVE STUDY</small><h1>Would the phone screen have earned its place?</h1><p id="dates"></p></header>
+<section><h2>One position at a time</h2><p>£1,000 initial cash, up to £200 per entry, one position held for 20 sessions. SPY gets the same amount on the same dates. The live pilot has no automatic exit. This holding period is a test assumption.</p>
+<div class="cards" id="cards"></div>
+<p id="gap" class="muted"></p>
+<h3>How assumptions affect the ending balance</h3>
+<div class="scroll"><table id="costs"></table></div>
+<p class="muted">Each row uses the same schedule except the last one, which requires the next close to be at or below the prior reference and assumes entry at the reference. It cannot reconstruct real limit fills. The missing-exit deduction applies to the last mark when a security leaves the index without an observable price.</p>
+<details><summary>Holding periods and historical periods</summary><div class="scroll"><table id="holding"></table></div>
+<p class="muted">Each horizon counts all signals with sufficient future data. They overlap and are not independent trades. Returns include both sides of the trade.</p>
+<div class="scroll"><table id="eras"></table></div><p class="muted">The four periods restart independently at £1,000 and only use completed 20-session trades.</p></details></section>
+<section><div class="row"><h2>Full portfolio comparisons</h2><select id="model" aria-label="Select strategy"></select></div>
+<p>Choose a strategy to compare with SPY. Published examples are adapted to common timing, currency and costs. This panel uses full portfolios, unlike the £200 test above.</p>
+<div class="row muted"><div id="legend"></div><select id="metric" aria-label="Chart type"><option>Growth · log scale</option><option>Drawdown</option></select></div>
+<svg id="chart" role="img" aria-label="Portfolio and SPY history"></svg>
+<p class="muted">The chart samples every fifth session. The table uses every daily close. Growth uses a logarithmic scale so equal vertical distances represent equal percentage changes.</p>
+<div class="scroll"><table id="models"></table></div>
+<p class="muted">Annualised returns are in GBP. Early covers 1996–2020 and recent covers 2021 to the last data date. Sharpe uses zero interest. Model stress doubles the per-side cost. For the two stock portfolios it also doubles the missing-exit deduction to 10%.</p>
+<h3>What each rule does</h3><div id="rules"></div>
+<details><summary>£1,000 risk-control scenario</summary>
+<p class="muted">Single-fund examples only. Start with a £200 entry cap. A £10 position loss at a close signals a next-close exit. A £30 daily loss or £100 fall from peak freezes the account for review. There is no restart. Losses can exceed the trigger.</p>
+<div class="scroll"><table id="limits"></table></div><p class="muted">A freeze ends the experiment for that model. Values after a freeze are not comparable to continuously invested returns.</p></details></section>
+<section><h2>Reading the evidence</h2>
+<ul><li>The phone rule starts from the ten least volatile names above their 200-day average. It requires positive 21- and 126-session returns and annualised 63-day volatility no higher than 25%. Current protected symbols are excluded. Historical identifier suffixes are removed only for eligibility.</li>
+<li>At each close the stock strategies use historical index membership. The two existing paper models rebalance ten equal slots every 21 sessions. Each external example instead times exposure to SPY, an S&amp;P 500 fund. No external bot or real account was run.</li>
+<li>Adjusted USD prices include distributions. GBP conversion uses an observed daily exchange rate with past-only carry on missing days. Base costs are 0.15% for conversion plus 0.10% for trading friction on each transaction. Idle cash earns zero. Taxes and actual broker availability are omitted.</li>
+<li>The phone model assumes every qualifying decision is approved when capital is free. It cannot recreate human approvals, historical AI conversations, stock availability, spreads, or intraday executions. This evidence is retrospective and cannot establish future returns.</li>
+<li>Original historical price and corporate-action data may be revised. The 100/300-day rule waits until sufficient data are available. A model chosen for its performance on this data still needs a new forward test.</li></ul>
+<footer><a href="https://github.com/Johnbrick123/sp500-data">Equity dataset</a> · <a href="https://fred.stlouisfed.org/series/DEXUSUK">Federal Reserve USD/GBP</a> · <a href="https://helpcentre.trading212.com/hc/en-us/articles/360018909758-What-is-the-FX-fee-Invest-Stocks-ISA">FX fee</a> · Offline analysis only</footer></section></main>
+<script>
+const {study:s,bots:b,risk:r,dates,charts}=__DATA__;
+const $=id=>document.getElementById(id),pct=v=>v==null?'—':(100*v).toFixed(2)+'%',money=v=>v.toLocaleString('en-GB',{style:'currency',currency:'GBP'});
+function add(e,k,t){const x=document.createElement(k);x.textContent=t;e.append(x);return x}
+function table(id,heads,rows){const t=$(id);t.replaceChildren();const h=t.createTHead().insertRow();heads.forEach(k=>add(h,'th',k));const body=t.createTBody();for(const row of rows){const tr=body.insertRow();if(row[0]===$('model').value)tr.className='focus';for(const v of row)tr.insertCell().textContent=v}}
+$('dates').textContent=s.first+' to '+s.last+' · '+s.days.toLocaleString()+' sessions · '+s.uniqueMembers.toLocaleString()+' index listings';
+const base=s.sensitivity.base;
+for(const [title,num] of [['Screen ending value',money(base.end)],['Matched SPY',money(base.matchedSPY)],['Completed trades',base.count],['Losses over £10',base.lossesOver10]])add(add($('cards'),'div',title),'b',num);
+$('gap').textContent='Worst individual trade '+money(base.worstTrade)+'. First £100 peak-to-trough breach '+s.pilot.firstDrawdown100+'. The simulation continues after the breach to measure risk. '+base.estimatedExits+' exits required estimated proceeds.';
+const scenarios=[['No costs · flat exit',s.sensitivity.free],['FX only · flat exit',s.sensitivity.fxOnly],['Base costs · flat exit',s.sensitivity.flatExit],['Base costs · 5% deduction',base],['Double costs · 10% deduction',s.sensitivity.stress],['Limit proxy · base costs',s.limitScenario]];
+table('costs',['Scenario','Trades','Screen','Same dates SPY','Difference'],scenarios.map(([k,v])=>[k,v.count,money(v.end),money(v.matchedSPY),money(v.end-v.matchedSPY)]));
+table('holding',['Sessions','Signals','Mean return','Mean SPY','Beat SPY','Positive'],Object.entries(s.signals).map(([k,v])=>[k,v.count,pct(v.mean),pct(v.meanSPY),pct(v.beat),pct(v.win)]));
+table('eras',['Start','Trades','Screen','Same dates SPY'],Object.entries(s.periods).map(([k,v])=>[k,v.count,money(v.end),money(v.matchedSPY)]));
+const methods={'LEAN EMA':'QuantConnect’s 15-day EMA must clear the 30-day EMA by 0.015% for entry. Exit when the fast average falls below the slow one.','Zipline SMA':'100-day versus 300-day moving averages. Adapted from Apple to SPY and from fixed shares to one funded position. Only 15 changes of position in this sample.','Backtrader SMA':'Inside the market above the 15-day simple average, outside below it. Rapid switching increases costs.','RSI reversal':'The backtesting.py community example enters on a 14-day RSI cross below 30 and leaves above 70. No additional buys while already invested.','Freqtrade daily':'Experimental adaptation of a five-minute crypto template. RSI recovery must agree with a rising triple exponential average below the Bollinger centre. Exit on the reverse trend filter above the centre with an RSI cross above 70. No intraday stop, ROI schedule or shorts.','Momentum':'Highest positive 126-session returns above the 200-day average.','Low volatility':'Lowest 63-session volatility above the 200-day average.'};
+for(const [k,v] of Object.entries(methods)){let p=add($('rules'),'p','');const link=add(p,b.sources[k]?'a':'strong',k);if(b.sources[k]){link.href=b.sources[k];link.rel='noreferrer'}p.append(' · '+v)}
+table('limits',['Model','Freeze date','Trades closed','Losses over £10','Ending value'],Object.entries(r.models).map(([k,v])=>[k,v.freeze||'No freeze',v.closed,v.breaches,money(v.end)]));
+for(const k in methods)add($('model'),'option',k);
+$('model').value='Zipline SMA';
+function draw(){
+ const key=$('model').value,dd=$('metric').selectedIndex===1;
+ table('models',['Model','Annualised','Max drawdown','Volatility','Sharpe','Early','Recent','Stress','Orders'],Object.entries(b.results).map(([k,v])=>[k,pct(v.cagr),pct(v.worst),pct(v.vol),v.sharpe.toFixed(2),pct(v.early),pct(v.recent),pct(v.stress),v.trades??'—']));
+ $('legend').textContent='● '+key;add($('legend'),'span','    ● SPY');
+ const svg=$('chart');svg.replaceChildren();const w=svg.clientWidth,h=svg.clientHeight;
+ function shape(tag,attrs,t=''){const e=document.createElementNS(svg.namespaceURI,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));e.textContent=t;svg.append(e)}
+ const paths=[charts.SPY,charts[key]].map(values=>{let peak=1000;return values.map(p=>{peak=Math.max(peak,p);return dd?p/peak-1:Math.log(p)})});
+ const lo=Math.min(...paths.flat()),hi=Math.max(...paths.flat()),x=i=>65+(w-70)*i/(dates.length-1),y=v=>12+(h-38)*(hi-v)/(hi-lo);
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;shape('line',{x1:65,x2:w,y1:y(v),y2:y(v),stroke:'#dfebed'});shape('text',{x:0,y:y(v)+4,fill:'#496375','font-size':12},dd?Math.round(v*100)+'%':'£'+Math.round(Math.exp(v)).toLocaleString())}
+ for(let i=0;i<dates.length;i++)if(i===0||dates[i].slice(0,4)!==dates[i-1].slice(0,4)&&+dates[i].slice(0,4)%(w<480?10:5)===0&&+dates[i].slice(0,4)>1999)shape('text',{x:x(i)-9,y:h-4,fill:'#496375','font-size':11},dates[i].slice(0,4));
+ paths.forEach((p,j)=>shape('polyline',{points:p.map((v,i)=>x(i)+','+y(v)).join(' '),fill:'none',stroke:j?'#096d63':'#6053a4','stroke-width':1.8}))
+}
+$('model').onchange=draw;$('metric').onchange=draw;window.onresize=draw;draw();
+</script></body></html>

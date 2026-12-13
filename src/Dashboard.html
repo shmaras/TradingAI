@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none';form-action 'none'">
+<meta http-equiv="refresh" content="120">
+<title>Portfolio · Trading 212</title>
+<style>
+*{box-sizing:border-box} body{background:#f2f5f6;color:#142e3b;margin:0;font:15px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;padding:25px;margin:auto}
+header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.8px}h2{font-size:17px}
+small,footer,.muted,time{color:#536a74;font-size:13px}#badge{border-radius:20px;padding:5px 13px;background:#d2f4e6;color:#006649;font-weight:600}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:18px}
+section{border:1px solid #dae3e6;background:white;padding:22px;border-radius:16px;min-width:0}
+.hero{background:#103447;color:white;border-color:#103447}.hero small{color:#c0d6de}
+#total{font-size:41px;font-weight:600;letter-spacing:-1.4px}#curve{display:block;width:100%;height:100px;margin:8px 0}
+.metric{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #e9edf0}
+.metric:last-child{border:0}.up{color:#047257}.down{color:#b2353a}
+#flags p,#badge.stale{background:#fff0d5;color:#854509;padding:9px 13px;border-radius:9px;margin-top:10px;font-size:14px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;margin-top:12px}td,th{padding:12px 8px;border-bottom:1px solid #e5ebee}
+th{font-size:13px;color:#536a74;font-weight:500}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border:0}
+a{color:#165778;text-underline-offset:3px} .bar{display:inline-block;width:75px;background:#e5ebee;border-radius:5px;margin-right:8px;vertical-align:middle}
+.bar i{display:block;height:7px;border-radius:5px;background:#058478}footer{padding:15px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:12px}section{padding:15px}#total{font-size:34px}.bar{display:none}td,th{padding:10px 6px}}
+</style></head>
+<body><main>
+<header><div><h1>Portfolio overview</h1><time id="updated"></time></div><span id="badge">Checking snapshot</span></header>
+<div class="grid">
+<section class="hero"><small>ACCOUNT VALUE</small><div id="total"></div><div id="day"></div>
+<svg id="curve" viewBox="0 0 500 100" preserveAspectRatio="none" aria-label="Account values by London date" role="img"></svg>
+<div class="legend"><small id="range"></small><small id="limits"></small></div></section>
+<section><h2>Balance</h2><div id="balance"></div></section>
+</div>
+<div class="grid"><section><h2>Risk checks</h2><div id="flags"></div><div id="risk"></div></section>
+<section><h2>Reading the numbers</h2><p class="muted" style="margin-top:12px">The chart uses the last reading on each recorded London date. Today is still changing. Transfers affect account changes and drawdown.</p>
+<p class="muted" style="margin-top:12px">Volatility uses up to 30 consecutive-day changes, including weekends. It needs at least five. The peak starts at the first saved reading.</p></section></div>
+<section><div class="row"><h2 id="title">Holdings</h2><small>Company links open investor updates</small></div>
+<div class="scroll"><table><thead><tr><th>Company</th><th>Value</th><th>Weight</th><th>Open P/L</th><th>P/L %</th><th>Shares</th><th>Cost</th></tr></thead><tbody id="positions"></tbody></table></div></section>
+<footer>Trading 212 · Read only · Collected every 15 minutes while the Windows session is active. The page reloads every two minutes. Summary and positions are separate readings.</footer>
+</main>
+<script>
+const {report:r,points}=__PORTFOLIO__;
+const get=id=>document.getElementById(id), put=(id,value)=>get(id).textContent=value;
+const money=n=>n.toLocaleString('en-GB',{style:'currency',currency:r.currency});
+const pct=n=>n==null?'Pending':n.toFixed(2)+'%';
+const sign=n=>n<0?'down':n>0?'up':'';
+const cell=(parent,tag,value,cls='')=>{const e=document.createElement(tag);e.textContent=value;e.className=cls;parent.append(e);return e};
+const metric=(id,k,v,c)=>{const row=cell(get(id),'div','','metric');cell(row,'span',k);cell(row,'b',v,c)};
+const stamp=new Date(r.utc), age=(Date.now()-stamp)/60000, stale=age>35||age<0;
+put('updated',stamp.toLocaleString('en-GB',{timeZone:'Europe/London'})+' London · '+r.currency);
+put('badge',stale?'Stale snapshot':'Live account · Read only');if(stale)get('badge').className='stale';
+put('total',money(r.totalValue));put('day',r.dayPct==null?'Awaiting a previous London day':pct(r.dayPct)+' since yesterday’s last reading');
+metric('balance','Invested',money(r.invested));metric('balance','Available cash',money(r.availableToTrade));
+metric('balance','Reserved for orders',money(r.reservedForOrders));metric('balance','Cash in pies',money(r.inPies));
+metric('balance','Unrealised P/L',money(r.pnl),sign(r.pnl));
+const vals=points.map(p=>p.value),min=Math.min(...vals),max=Math.max(...vals);
+const xy=points.map((p,i)=>[points.length===1?250:6+i*488/(points.length-1),max===min?50:90-80*(p.value-min)/(max-min)]);
+const svg=(tag,attributes)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attributes).forEach(([k,v])=>e.setAttribute(k,v));get('curve').append(e);return e};
+for(const y of [10,50,90])svg('line',{x1:0,x2:500,y1:y,y2:y,stroke:'#345569'});
+svg('polyline',{points:xy.map(p=>p.join(',')).join(' '),stroke:'#67e8ca','stroke-width':3,fill:'none'});
+xy.forEach(([cx,cy],i)=>{const dot=svg('circle',{cx,cy,r:4,fill:'#81f6db'});const label=document.createElementNS(dot.namespaceURI,'title');label.textContent=points[i].day+' '+money(vals[i]);dot.append(label)});
+put('range',points.length===1?'First day recorded':points[0].day+' — '+r.day);
+put('limits',points.length===1?'History builds daily':money(min)+' – '+money(max));
+r.flags.forEach(f=>cell(get('flags'),'p',f));
+metric('risk','Recorded peak',money(r.peak));metric('risk','Drawdown',pct(r.drawdown),sign(r.drawdown));metric('risk','Daily volatility',pct(r.volatility));
+const issuers=new Map([
+['TTWO_US_EQ',['Take-Two','https://www.take2games.com/ir']],
+['NFLX_US_EQ',['Netflix','https://ir.netflix.net/financials/quarterly-earnings/default.aspx']],
+['XIACY_US_EQ',['Xiaomi','https://ir.mi.com/']],
+['LULU_US_EQ',['lululemon','https://corporate.lululemon.com/investors/financial-information/results-center']],
+['RNOp_EQ',['Renault','https://www.renaultgroup.com/en/finance/publications/']]]);
+put('title','Holdings · '+r.positions.length);
+for(const p of r.positions){
+ const row=cell(get('positions'),'tr',''),name=cell(row,'td',''),issuer=issuers.get(p.ticker);
+ if(issuer){const a=cell(name,'a',issuer[0]);a.href=issuer[1];a.target='_blank';a.rel='noopener noreferrer';name.append(document.createElement('br'))}
+ cell(name,'small',p.ticker);cell(row,'td',money(p.value));const w=cell(row,'td','');
+ const bar=cell(w,'span','','bar');cell(bar,'i','').style.width=Math.max(0,Math.min(100,p.weight))+'%';w.append(pct(p.weight));
+ cell(row,'td',money(p.pnl),sign(p.pnl));cell(row,'td',pct(p.pnlPct),sign(p.pnl));cell(row,'td',p.quantity.toLocaleString('en-GB',{maximumFractionDigits:10}));cell(row,'td',money(p.cost));
+}
+</script></body></html>

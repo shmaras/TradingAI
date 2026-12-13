@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Market research · US equities</title>
+<style>
+*{box-sizing:border-box}body{background:#eef3f5;color:#17364a;margin:0;font:15px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:24px}header,section{border-radius:16px;padding:22px;margin-bottom:16px;background:white}
+header{background:#103447;color:white}header p{color:#bde7ef}h1,h2,p{margin:0}h1{font-size:29px}h2{font-size:19px}
+.row,nav{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}nav{justify-content:flex-start;margin:12px 0}
+small,footer,.note{color:#556d7c;font-size:13px}.note{margin-top:10px}button,input,select{font:inherit;padding:7px 12px;border:1px solid #cbd8de;border-radius:8px;background:white;color:#163d51;max-width:100%}
+button{cursor:pointer}button[aria-pressed=true]{background:#075e61;color:white}input{width:155px}.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;text-align:right;font-size:14px}
+td,th{padding:10px;border-bottom:1px solid #e9eff2}td:first-child,th:first-child{text-align:left;padding-left:0;font-weight:600}
+th{font-size:13px;color:#50697a}tbody tr:hover{background:#f6fafb}#plot{width:100%;height:225px;display:block;margin-top:14px}
+#asof{background:#23566b;border-radius:10px;padding:8px 12px}.warn{background:#9a4618!important}
+#market{max-height:510px}#market th{position:sticky;top:0;background:#fff}strong{font-weight:650}
+@media(max-width:680px){main{padding:10px}section,header{padding:14px}nav{gap:7px}h1{font-size:24px}button{font-size:13px}#plot{height:160px}}
+</style></head>
+<body><main>
+<header class="row"><div><p>TRADINGAI &nbsp; / &nbsp; US EQUITIES</p><h1>Market research</h1><p id="breadth"></p></div><b id="asof"></b></header>
+<section><div class="row"><h2>Historical tests</h2><select id="period" aria-label="Test window"><option value="full">From January 2021</option><option value="recent">From January 2025</option></select></div>
+<p class="note" id="periodtext"></p>
+<svg id="plot" role="img" aria-label="Growth of 100 dollars for each model and the SPY benchmark"></svg>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Total</th><th>Annualised</th><th>Max drawdown</th><th>Volatility</th><th>Stress total</th><th>Estimated exits</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">After each 21-session review, simulations rebalance at the next close. Each model targets ten equal slots. Cash earns zero. Trading costs are 0.10% per side. For missing exits after index removal, the model deducts 5% from the last mark. Stress assumes a total loss on those exits and 0.30% trading costs. SPY is buy-and-hold before costs.</p>
+<p class="note">Simulated USD results include dividend adjustments and omit taxes, FX and account restrictions. The recent window is part of the same test. Past results do not predict future returns.</p></section>
+<section><div class="row"><h2>Closing price screen</h2><small id="count"></small></div>
+<nav><button>Momentum</button><button>Low volatility</button><button>All stocks</button><input type="search" id="find" placeholder="Find ticker" aria-label="Filter by ticker"></nav>
+<p id="rule" class="note"></p>
+<div id="market" class="scroll"><table><thead><tr><th>Ticker</th><th>Adj. USD</th><th>21 days</th><th>126 days</th><th>vs MA50</th><th>vs MA200</th><th>63-day vol.</th></tr></thead><tbody id="stocks"></tbody></table></div>
+<p id="skip" class="note"></p></section>
+<footer>Research only · End-of-day data from <a href="https://github.com/Johnbrick123/sp500-data" rel="noreferrer">Johnbrick123/sp500-data</a> · No connection to your broker · Check the data date before use.</footer></main>
+<script>
+const {summary:s,dates,chart,rows}=__RESEARCH__, el=id=>document.getElementById(id), pct=n=>(100*n).toFixed(2)+'%';
+el('breadth').textContent=s.covered+' of '+s.universe+' stocks screened · '+pct(s.breadth)+' above their 200-day average';
+el('asof').textContent='US close · '+s.asof;
+if(Date.now()-Date.parse(s.asof+'T21:00:00Z')>5*86400000){el('asof').className='warn';el('asof').textContent+=' · Stale'}
+el('skip').textContent='Excluded for incomplete 200-session history or non-trading days: '+(s.excluded.join(', ')||'none')+'. Rankings use the latest close and can differ from model holdings.';
+const palette=['#008074','#945109','#325ac4'];
+function draw(){
+ const key=el('period').value,first=key==='full'?0:dates.indexOf(s.review),base=Math.max(0,first-1);
+ const svg=el('plot'),w=svg.clientWidth,h=svg.clientHeight;
+ svg.replaceChildren();el('stats').replaceChildren();
+ el('periodtext').textContent='Growth of $100 from '+dates[base]+' to '+s.asof+' · Daily adjusted closes';
+ function shape(type,attrs,text=''){const e=document.createElementNS(svg.namespaceURI,type);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);e.textContent=text;svg.append(e)}
+ const lines=Object.values(chart).map(c=>c.slice(base).map(v=>100*v/c[base]));
+ const max=Math.ceil(Math.max(...lines.flat())/50)*50,min=Math.floor(Math.min(...lines.flat())/50)*50;
+ const y=v=>12+(h-36)*(max-v)/(max-min);
+ for(let i=0;i<=4;i++){const n=min+(max-min)*i/4;shape('line',{x1:42,x2:w,y1:y(n),y2:y(n),stroke:'#d5e0e6'});shape('text',{x:0,y:y(n)+4,fill:'#456077','font-size':12},'$'+n.toFixed(0))}
+ const x=i=>43+(w-49)*i/(dates.length-base-1);
+ for(let i=base+1;i<dates.length;i++)if(dates[i].slice(0,4)!==dates[i-1].slice(0,4))shape('text',{x:x(i),y:h-1,'font-size':11,fill:'#456077'},dates[i].slice(0,4));
+ Object.entries(s.results).forEach(([name,r],i)=>{
+  shape('polyline',{fill:'none',stroke:palette[i],'stroke-width':1.7,points:lines[i].map((v,j)=>x(j)+','+y(v)).join(' ')});
+  const tr=el('stats').insertRow(),row=r[key],label=tr.insertCell();label.textContent=name;label.style.color=palette[i];
+  for(const value of [row.total,row.cagr,row.drawdown,row.vol])tr.insertCell().textContent=pct(value);
+  tr.insertCell().textContent=key==='full'?pct(r.stress):'Full test only';
+  tr.insertCell().textContent=key==='full'?r.estimatedExits:'Full test only';
+ });
+}
+let active='Momentum';
+function filter(){
+ const names=s.screens[active],q=el('find').value.trim().toUpperCase();
+ const show=(names?names.map(sym=>rows.find(r=>r.symbol===sym)):rows).filter(r=>r.symbol.includes(q));
+ el('count').textContent=show.length+' matches';
+ el('rule').textContent=active==='Momentum'?'Highest positive 126-session returns above the 200-day average.':names?'Lowest annualised 63-session volatility above the 200-day average.':'Ranked by 126-session return. Days refer to trading sessions.';
+ el('stocks').replaceChildren();el('market').scrollTop=0;
+ for(const r of show){let tr=el('stocks').insertRow();tr.insertCell().textContent=r.symbol;tr.insertCell().textContent=r.close.toFixed(2);for(const v of [r.m21,r.m126,r.fast,r.trend,r.vol])tr.insertCell().textContent=pct(v)}
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===active));
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{active=b.textContent;el('find').value='';filter()});
+el('find').oninput=filter;el('period').onchange=draw;window.onresize=draw;filter();draw();
+</script></body></html>

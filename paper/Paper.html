@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Paper portfolios · TradingAI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#17364a;font:15px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}main{max-width:1100px;margin:auto;padding:24px}header,article,section{border-radius:16px;padding:22px;background:white;margin-bottom:15px}
+header{background:#103447;color:white}header p{color:#b9e8df}h1,h2,p{margin:0}h1{font-size:29px}h2{font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+b{font-size:28px}small,footer{color:#546d77;font-size:13px}.line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{background:#d7f4ee;color:#006653;border-radius:20px;padding:6px 12px;font-weight:600}
+table{width:100%;white-space:nowrap;text-align:right;border-collapse:collapse;margin-top:12px;font-size:14px}
+th,td{padding:9px;border-bottom:1px solid #e3eaed}th:first-child,td:first-child{text-align:left;padding-left:0}th{color:#526a77;font-size:13px}
+.scroll{overflow:auto;max-height:340px}.group{padding:12px 0 4px}.tag{display:inline-block;margin:6px 6px 0 0;padding:4px 8px;background:#ecf3f6;border-radius:6px}
+#message{margin-top:12px}button,select{padding:7px 12px;border-radius:8px;background:#fff;border:1px solid #cad8df;color:inherit;font:inherit}
+@media(max-width:760px){main{padding:10px}.cards{display:block}article,section,header{padding:15px}h1{font-size:24px}}
+</style></head><body><main>
+<header><div class="line"><h1>Forward portfolios</h1><span class="pill">Simulation only</span></div><p id="dates"></p><div id="message"></div></header>
+<div class="cards" id="cards"></div>
+<section><h2 id="review"></h2><p id="timing"></p><div id="groups"></div></section>
+<section><div class="line"><h2>Simulated positions</h2><select id="model" aria-label="Portfolio"></select></div><div id="positions" class="scroll"></div></section>
+<section><h2>Daily values in USD</h2><div id="history" class="scroll"></div></section>
+<section><h2>Recent simulated fills</h2><div id="fills" class="scroll"></div></section>
+<footer>Each portfolio starts with a separate $10,000. Holdings track adjusted close returns in USD with distributions reinvested. Each strategy pays 0.10% per side and targets ten equal slots every 21 sessions. The SPY reference pays no fees. Cash earns zero. Taxes, FX, spreads and liquidity constraints are omitted. No money or orders are sent to a broker.</footer>
+</main><script>
+const {state:s,history:days,fills,initial}=__PACKET__;
+const by=id=>document.getElementById(id),money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'}),pct=n=>(100*n).toFixed(2)+'%';
+function add(parent,type,value,cls=''){const e=document.createElement(type);e.textContent=value;e.className=cls;parent.append(e);return e}
+function table(id,headers,rows,empty){
+ const node=by(id);node.replaceChildren();if(!rows.length){add(node,'p',empty);return}
+ const tab=add(node,'table',''),head=tab.createTHead().insertRow();headers.forEach(k=>add(head,'th',k));
+ const body=tab.createTBody();for(const row of rows){const tr=body.insertRow();row.forEach(v=>tr.insertCell().textContent=v)}
+}
+by('dates').textContent='Started '+s.inception+' · Latest US close '+s.day;
+by('message').textContent=Date.now()-Date.parse(s.day+'T21:00:00Z')>5*86400000?'Stale data. Check research and paper task health.':s.lastFill?'Most recent simulated rebalance '+s.lastFill:'Awaiting the first eligible close. All three portfolios hold cash.';
+for(const [rule,a] of Object.entries(s.accounts)){
+ const card=add(by('cards'),'article','');
+ add(card,'h2',rule);add(card,'b',money(a.nav));add(card,'p',pct(a.total)+' since start · '+money(a.nav-initial));
+ for(const [label,v] of [['Cash',money(a.cash)],['Costs',money(a.fees)],['Worst drawdown',pct(a.worst)]]){
+ const row=add(card,'div','','line');add(row,'small',label);add(row,'span',v)}
+ add(by('model'),'option',rule)
+}
+by('review').textContent=s.pending?'Pending targets':'Review schedule';
+by('timing').textContent=s.pending?'Recorded '+s.pending.decided.slice(0,16).replace('T',' ')+' UTC using the '+s.pending.signal+' screen. First eligible close on or after '+s.pending.earliest+'. SPY starts at the first fill.':Math.max(0,21-s.sinceReview)+' observed sessions to the next review.';
+if(s.pending)for(const [key,names] of Object.entries(s.pending.targets)){
+ const group=add(by('groups'),'div','','group');add(group,'strong',key+' · 10% per name');add(group,'br','');
+ for(const name of names)add(group,'span',name,'tag')
+}
+function render(){const a=s.accounts[by('model').value];table('positions',['Symbol','Value','Weight'],Object.entries(a.holdings).map(([k,v])=>[k,money(v),pct(v/a.nav)]),'No open paper positions.')}
+by('model').onchange=render;render();
+table('history',['Close','Momentum','Low volatility','SPY'],days.slice().reverse().map(([d,...v])=>[d,...v.map(money)]),'No observations.');
+table('fills',['Close','Model','Side','Symbol','Value','Fee','Signal'],fills.slice().reverse().map(f=>[f.day,f.rule,f.side,f.symbol,money(f.amount),money(f.fee),f.signal]),'No simulated fills yet.');
+</script></body></html>
